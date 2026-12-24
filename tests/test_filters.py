@@ -38,3 +38,23 @@ def test_pendulum_filter_initializes_from_first_measurement():
     kf.prediction_step()
     assert kf.state.shape == (2, 1)
     assert kf.get_last_innovation() is None
+
+
+
+def test_vehicle_one_step_against_hand_calculation():
+    kf = VehicleFilter()
+    kf.initialise(1.0, accel_std=0., meas_std=1., init_pos_std=1., init_vel_std=1.)
+    kf.prediction_step()
+    kf.update_step([3., -3.])
+    np.testing.assert_allclose(kf.state, [2., -2., 1., -1.])
+    expected = np.array([[2, 0, 1, 0], [0, 2, 0, 1], [1, 0, 2, 0], [0, 1, 0, 2]]) / 3
+    np.testing.assert_allclose(kf.covariance, expected)
+    assert np.linalg.eigvalsh(kf.covariance).min() >= 0
+
+
+def test_pendulum_update_from_unit_prior():
+    kf = PendulumFilter()
+    kf.initialise(0.1, torque_std=0., meas_std=1., init_pos_std=1., init_vel_std=1.)
+    kf.update_step(2.)
+    np.testing.assert_allclose(kf.state, [[1.], [0.]])
+    np.testing.assert_allclose(kf.covariance, np.diag([.5, 1.]))
